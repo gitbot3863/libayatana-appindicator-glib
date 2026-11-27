@@ -3,14 +3,14 @@
 
 static GMainLoop *m_pMainLoop = NULL;
 
-gboolean onKill (gpointer pData)
+gboolean onKill (gpointer pData G_GNUC_UNUSED)
 {
     g_main_loop_quit (m_pMainLoop);
 
     return FALSE;
 }
 
-gint main (gint argc, gchar * argv[])
+gint main (gint argc G_GNUC_UNUSED, gchar * argv[] G_GNUC_UNUSED)
 {
     AppIndicator *pIndicator = app_indicator_new (TEST_ID, TEST_ICON_NAME, TEST_CATEGORY);
     app_indicator_set_status (pIndicator, TEST_STATE);

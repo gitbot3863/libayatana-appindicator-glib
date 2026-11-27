@@ -78,9 +78,9 @@ typedef struct _AppIndicatorPrivate
     gchar *sTooltipDescription;
 } AppIndicatorPrivate;
 
-G_DEFINE_TYPE_WITH_PRIVATE (AppIndicator, app_indicator, G_TYPE_OBJECT);
+G_DEFINE_TYPE_WITH_PRIVATE (AppIndicator, app_indicator, G_TYPE_OBJECT)
 
-static void onBusMethodCall (GDBusConnection *pConnection, const gchar *sSender, const gchar *sPath, const gchar *sInterface, const gchar *sMethod, GVariant *pParams, GDBusMethodInvocation *pInvocation, gpointer pData)
+static void onBusMethodCall (GDBusConnection *pConnection G_GNUC_UNUSED, const gchar *sSender G_GNUC_UNUSED, const gchar *sPath G_GNUC_UNUSED, const gchar *sInterface G_GNUC_UNUSED, const gchar *sMethod, GVariant *pParams, GDBusMethodInvocation *pInvocation, gpointer pData)
 {
     g_return_if_fail (APP_IS_INDICATOR (pData));
 
@@ -156,7 +156,7 @@ static void onBusMethodCall (GDBusConnection *pConnection, const gchar *sSender,
     g_dbus_method_invocation_return_value (pInvocation, NULL);
 }
 
-static GVariant* onBusGetProperty (GDBusConnection *pConnection, const gchar *sSender, const gchar *sPath, const gchar *sInterface, const gchar *sProperty, GError **pError, gpointer pData)
+static GVariant* onBusGetProperty (GDBusConnection *pConnection G_GNUC_UNUSED, const gchar *sSender G_GNUC_UNUSED, const gchar *sPath G_GNUC_UNUSED, const gchar *sInterface G_GNUC_UNUSED, const gchar *sProperty, GError **pError, gpointer pData)
 {
     g_return_val_if_fail (APP_IS_INDICATOR (pData), NULL);
 
@@ -451,7 +451,7 @@ static void getConnectable (AppIndicator *self)
     g_dbus_proxy_call (pPrivate->pWatcherProxy, "RegisterStatusNotifierItem", pPath, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onRegisterService, pSelf);
 }
 
-static void onWatcherReady (GObject *pObject, GAsyncResult *pResult, gpointer pData)
+static void onWatcherReady (GObject *pObject G_GNUC_UNUSED, GAsyncResult *pResult, gpointer pData)
 {
     AppIndicator *self = APP_INDICATOR(pData);
     AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
@@ -470,14 +470,14 @@ static void onWatcherReady (GObject *pObject, GAsyncResult *pResult, gpointer pD
     g_object_unref (self);
 }
 
-static void onNameAppeared (GDBusConnection *pConnection, const gchar *sName, const gchar *sOwner, gpointer pData)
+static void onNameAppeared (GDBusConnection *pConnection G_GNUC_UNUSED, const gchar *sName G_GNUC_UNUSED, const gchar *sOwner G_GNUC_UNUSED, gpointer pData)
 {
     AppIndicator *self = APP_INDICATOR(pData);
     AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
     g_dbus_proxy_new (pPrivate->pConnection, G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES | G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, (GDBusInterfaceInfo*) &org_kde_status_notifier_watcher_interface, NOTIFICATION_WATCHER_DBUS_ADDR, NOTIFICATION_WATCHER_DBUS_OBJ, NOTIFICATION_WATCHER_DBUS_IFACE, NULL, (GAsyncReadyCallback) onWatcherReady, (AppIndicator*) g_object_ref (self));
 }
 
-static void onNameVanished (GDBusConnection *pConnection, const gchar *sName, gpointer pData)
+static void onNameVanished (GDBusConnection *pConnection G_GNUC_UNUSED, const gchar *sName G_GNUC_UNUSED, gpointer pData)
 {
     AppIndicator *self = APP_INDICATOR (pData);
     AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
@@ -742,7 +742,7 @@ static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, 
             pEnum = g_enum_get_value_by_nick (pClass, sValue);
             g_type_class_unref (pClass);
 
-            if (pPrivate->nCategory != pEnum->value)
+            if (pPrivate->nCategory != (AppIndicatorCategory) pEnum->value)
             {
                 pPrivate->nCategory = pEnum->value;
             }
@@ -1337,7 +1337,7 @@ static void app_indicator_class_init (AppIndicatorClass *klass)
     signals[SCROLL_EVENT] = g_signal_new ("scroll-event", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, G_STRUCT_OFFSET (AppIndicatorClass, scroll_event), NULL, NULL, g_cclosure_marshal_generic, G_TYPE_NONE, 2, G_TYPE_INT, G_TYPE_UINT);
 }
 
-static const gchar* getSnapPrefix ()
+static const gchar* getSnapPrefix (void)
 {
     const gchar *sSnap = g_getenv ("SNAP");
 
@@ -1442,7 +1442,7 @@ static gchar* getRealThemePath (AppIndicator *self)
     return NULL;
 }
 
-static void onBusAcquired (GObject *pObject, GAsyncResult *pResult, gpointer pData)
+static void onBusAcquired (GObject *pObject G_GNUC_UNUSED, GAsyncResult *pResult, gpointer pData)
 {
     GError *pError = NULL;
     GDBusConnection *pConnection = g_bus_get_finish (pResult, &pError);

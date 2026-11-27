@@ -21,7 +21,7 @@ add_custom_command (
 
 # simple-client-vala
 
-set_source_files_properties ("${CMAKE_CURRENT_BINARY_DIR}/simple-client-vala.c" PROPERTIES COMPILE_FLAGS " -include ${CMAKE_SOURCE_DIR}/src/ayatana-appindicator.h -Wno-unused-but-set-global")
+set_source_files_properties ("${CMAKE_CURRENT_BINARY_DIR}/simple-client-vala.c" PROPERTIES COMPILE_FLAGS " -include ${CMAKE_SOURCE_DIR}/src/ayatana-appindicator.h -Wno-unused-but-set-global -Wno-unused-parameter")
 add_executable ("simple-client-vala" "${CMAKE_CURRENT_BINARY_DIR}/simple-client-vala.c")
 target_link_libraries ("simple-client-vala" PRIVATE PkgConfig::PROJECT ayatana-appindicator-glib)
 add_dependencies ("simple-client-vala" "ayatana-appindicator-glib")

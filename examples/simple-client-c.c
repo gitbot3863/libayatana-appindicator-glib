@@ -11,7 +11,7 @@ typedef struct
     gpointer pData;
 } IndicatorData;
 
-static void onLabelToggle (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onLabelToggle (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     m_bHasLabel = !m_bHasLabel;
     IndicatorData *pIndicatorData = (IndicatorData*) pData;
@@ -34,7 +34,7 @@ static void onLabelToggle (GSimpleAction *pAction, GVariant *pValue, gpointer pD
     g_object_unref (pItem);
 }
 
-static void onAttentionActivate (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onAttentionActivate (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     IndicatorData *pIndicatorData = (IndicatorData*) pData;
     GMenu *pMenu = app_indicator_get_menu (pIndicatorData->pIndicator);
@@ -59,7 +59,7 @@ static void onAttentionActivate (GSimpleAction *pAction, GVariant *pValue, gpoin
     g_object_unref (pItem);
 }
 
-static void onLocalIcon (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onLocalIcon (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     AppIndicator *pIndicator = APP_INDICATOR (pData);
     GSimpleActionGroup *pActions = app_indicator_get_actions (pIndicator);
@@ -78,12 +78,12 @@ static void onLocalIcon (GSimpleAction *pAction, GVariant *pValue, gpointer pDat
     }
 }
 
-static void onItemActivate (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onItemActivate (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     g_print ("%s clicked!\n", (const gchar*) pData);
 }
 
-static void onCheckActivate (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onCheckActivate (GSimpleAction *pAction, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     GVariant *pState = g_action_get_state (G_ACTION (pAction));
     gboolean bActive = g_variant_get_boolean (pState);
@@ -117,7 +117,7 @@ static void addSubmenu (GMenu *pMenu, gboolean bEnabled)
     g_object_unref (pMenuItem);
 }
 
-static void onSensitivityActivate (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onSensitivityActivate (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     IndicatorData *pIndicatorData = (IndicatorData*) pData;
     GSimpleActionGroup *pActions = app_indicator_get_actions (pIndicatorData->pIndicator);
@@ -134,7 +134,7 @@ static void onSensitivityActivate (GSimpleAction *pAction, GVariant *pValue, gpo
     }
 }
 
-static void onImageActivate (GSimpleAction *pAction, GVariant *pValue, gpointer pData)
+static void onImageActivate (GSimpleAction *pAction G_GNUC_UNUSED, GVariant *pValue G_GNUC_UNUSED, gpointer pData)
 {
     IndicatorData *pIndicatorData = (IndicatorData*) pData;
     GMenu *pMenu = app_indicator_get_menu (pIndicatorData->pIndicator);
@@ -148,7 +148,7 @@ static void onImageActivate (GSimpleAction *pAction, GVariant *pValue, gpointer 
     g_object_unref (pItem);
 }
 
-static void onScroll (AppIndicator *pIndicator, gint nDelta, guint nDirection, gpointer pData)
+static void onScroll (AppIndicator *pIndicator G_GNUC_UNUSED, gint nDelta, guint nDirection, gpointer pData G_GNUC_UNUSED)
 {
     g_print ("Got scroll event! delta: %d, direction: %d\n", nDelta, nDirection);
 }
@@ -171,7 +171,7 @@ static gboolean onPercentChange (gpointer pData)
     return TRUE;
 }
 
-int main (int argc, char ** argv)
+int main (int argc G_GNUC_UNUSED, char **argv G_GNUC_UNUSED)
 {
     AppIndicator *pIndicator = app_indicator_new ("example-simple-client", "dialog-information", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
 

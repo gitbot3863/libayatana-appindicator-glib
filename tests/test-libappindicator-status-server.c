@@ -5,7 +5,7 @@ static gboolean m_bActive = FALSE;
 static guint m_nToggleCount = 0;
 static GDBusConnection *m_pConnection = NULL;
 
-static gboolean onTimeUp (gpointer pData)
+static gboolean onTimeUp (gpointer pData G_GNUC_UNUSED)
 {
     g_dbus_connection_flush_sync (m_pConnection, NULL, NULL);
     g_clear_object (&m_pConnection);
@@ -31,7 +31,7 @@ gboolean toggle (gpointer pData)
     return G_SOURCE_CONTINUE;
 }
 
-gint main (gint argc, gchar * argv[])
+gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
 {
     g_usleep (100000);
     m_pConnection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);

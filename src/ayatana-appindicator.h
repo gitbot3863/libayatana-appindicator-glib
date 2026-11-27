@@ -72,7 +72,7 @@ typedef struct
     void (*scroll_event) (AppIndicator *indicator, gint delta, guint direction, gpointer user_data);
 } AppIndicatorClass;
 
-GType app_indicator_get_type ();
+GType app_indicator_get_type (void);
 AppIndicator* app_indicator_new (const gchar *id, const gchar *icon_name, AppIndicatorCategory category);
 AppIndicator* app_indicator_new_with_path (const gchar *id, const gchar *icon_name, AppIndicatorCategory  category, const gchar *icon_theme_path);
 void app_indicator_set_status (AppIndicator *self, AppIndicatorStatus status);

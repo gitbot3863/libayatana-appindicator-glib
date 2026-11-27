@@ -17,7 +17,7 @@ static void checkPropCount (void)
     return;
 }
 
-static void onPropId (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropId (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -61,7 +61,7 @@ static void onPropId (GObject *pObject, GAsyncResult *pResult, void *pData)
     return;
 }
 
-static void onPropCategory (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropCategory (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -105,7 +105,7 @@ static void onPropCategory (GObject *pObject, GAsyncResult *pResult, void *pData
     return;
 }
 
-static void onPropStatus (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropStatus (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -149,7 +149,7 @@ static void onPropStatus (GObject *pObject, GAsyncResult *pResult, void *pData)
     return;
 }
 
-static void onPropIconName (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropIconName (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -193,7 +193,7 @@ static void onPropIconName (GObject *pObject, GAsyncResult *pResult, void *pData
     return;
 }
 
-static void onPropAttentionIconName (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropAttentionIconName (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -237,7 +237,7 @@ static void onPropAttentionIconName (GObject *pObject, GAsyncResult *pResult, vo
     return;
 }
 
-static void onPropTooltip (GObject *pObject, GAsyncResult *pResult, void *pData)
+static void onPropTooltip (GObject *pObject, GAsyncResult *pResult, void *pData G_GNUC_UNUSED)
 {
     m_nPropCount++;
     GError *pError = NULL;
@@ -307,7 +307,7 @@ static void onPropTooltip (GObject *pObject, GAsyncResult *pResult, void *pData)
     return;
 }
 
-gboolean onKill (gpointer pData)
+gboolean onKill (gpointer pData G_GNUC_UNUSED)
 {
     g_main_loop_quit (m_pMainLoop);
     g_warning ("Forced to Kill");
@@ -316,7 +316,7 @@ gboolean onKill (gpointer pData)
     return FALSE;
 }
 
-static GDBusMessage* onDbusFilter (GDBusConnection *pConnection, GDBusMessage *pMessage, gboolean bIncoming, void *pData)
+static GDBusMessage* onDbusFilter (GDBusConnection *pConnection, GDBusMessage *pMessage, gboolean bIncoming G_GNUC_UNUSED, void *pData G_GNUC_UNUSED)
 {
     GDBusMessageType cType = g_dbus_message_get_message_type (pMessage);
     const gchar *sInterface = g_dbus_message_get_interface (pMessage);
@@ -340,7 +340,7 @@ static GDBusMessage* onDbusFilter (GDBusConnection *pConnection, GDBusMessage *p
     return pMessage;
 }
 
-gint main (gint argc, gchar * argv[])
+gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
 {
     GError *pError = NULL;
     GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS, NULL, &pError);

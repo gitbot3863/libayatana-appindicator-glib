@@ -7,7 +7,7 @@ static gboolean m_bWatchdogHit = TRUE;
 static gboolean m_bActive = FALSE;
 static guint m_nToggleCount = 0;
 
-static GDBusMessage* dbusFilter (GDBusConnection *pConnection, GDBusMessage *pMessage, gboolean bIncoming, void *pUserData)
+static GDBusMessage* dbusFilter (GDBusConnection *pConnection, GDBusMessage *pMessage, gboolean bIncoming G_GNUC_UNUSED, gpointer pUserData G_GNUC_UNUSED)
 {
     GDBusMessageType cType = g_dbus_message_get_message_type (pMessage);
     const gchar *sInterface = g_dbus_message_get_interface (pMessage);
@@ -27,7 +27,7 @@ static GDBusMessage* dbusFilter (GDBusConnection *pConnection, GDBusMessage *pMe
     return pMessage;
 }
 
-void onNewStatus (GDBusConnection* pConnection, const gchar *sSender, const gchar *sPath, const gchar *sInterface, const gchar *sSignal, GVariant *pParameters, gpointer pUserData)
+void onNewStatus (GDBusConnection* pConnection G_GNUC_UNUSED, const gchar *sSender G_GNUC_UNUSED, const gchar *sPath G_GNUC_UNUSED, const gchar *sInterface G_GNUC_UNUSED, const gchar *sSignal G_GNUC_UNUSED, GVariant *pParameters, gpointer pUserData G_GNUC_UNUSED)
 {
     const gchar *sParam = NULL;
     g_variant_get (pParameters, "(s)", &sParam);
@@ -67,7 +67,7 @@ void onNewStatus (GDBusConnection* pConnection, const gchar *sSender, const gcha
     }
 }
 
-gboolean onKill (gpointer pData)
+gboolean onKill (gpointer pData G_GNUC_UNUSED)
 {
     if (m_bWatchdogHit == FALSE)
     {
@@ -84,7 +84,7 @@ gboolean onKill (gpointer pData)
     return TRUE;
 }
 
-gint main (gint argc, gchar * argv[])
+gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
 {
     GError *pError = NULL;
     GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS, NULL, &pError);

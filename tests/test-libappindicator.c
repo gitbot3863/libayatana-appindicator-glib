@@ -1,16 +1,16 @@
 #include <ayatana-appindicator.h>
 
-void onStatus (AppIndicator *pIndicator, gchar *sStatus, gboolean *bActivated)
+void onStatus (AppIndicator *pIndicator G_GNUC_UNUSED, gchar *sStatus G_GNUC_UNUSED, gboolean *bActivated)
 {
     *bActivated = TRUE;
 }
 
-void onSignal (AppIndicator *pIndicator, gboolean *bActivated)
+void onSignal (AppIndicator *pIndicator G_GNUC_UNUSED, gboolean *bActivated)
 {
     *bActivated = TRUE;
 }
 
-void propSignals ()
+void propSignals (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("test-app-indicator", "indicator-messages", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
 
@@ -81,7 +81,7 @@ void propSignals ()
     g_assert (bSignaled);
 }
 
-void initSetProps ()
+void initSetProps (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
     g_assert (pIndicator != NULL);
@@ -119,7 +119,7 @@ void initSetProps ()
     g_object_unref (G_OBJECT (pIndicator));
 }
 
-void initProps ()
+void initProps (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
     app_indicator_set_status (pIndicator, APP_INDICATOR_STATUS_ACTIVE);
@@ -153,7 +153,7 @@ void initProps ()
     g_object_unref (G_OBJECT (pIndicator));
 }
 
-void init ()
+void init (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
 
@@ -162,7 +162,7 @@ void init ()
     g_object_unref (G_OBJECT (pIndicator));
 }
 
-void setLabel ()
+void setLabel (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
 
@@ -271,13 +271,13 @@ void setLabel ()
     g_object_unref (G_OBJECT (pIndicator));
 }
 
-void onLabelSignals (AppIndicator *pIndicator, gchar *sLabel, gchar *sGuide, gpointer pData)
+void onLabelSignals (AppIndicator *pIndicator G_GNUC_UNUSED, gchar *sLabel G_GNUC_UNUSED, gchar *sGuide G_GNUC_UNUSED, gpointer pData)
 {
     gint *nCount = (gint*) pData;
     (*nCount)++;
 }
 
-void labelSignalsCheck ()
+void labelSignalsCheck (void)
 {
     while (g_main_context_pending (NULL))
     {
@@ -285,7 +285,7 @@ void labelSignalsCheck ()
     }
 }
 
-void labelSignals ()
+void labelSignals (void)
 {
     gint nLabelSignals = 0;
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
@@ -336,7 +336,7 @@ void labelSignals ()
     g_assert (nLabelSignals == 1);
 }
 
-void menuActions ()
+void menuActions (void)
 {
     AppIndicator *pIndicator = app_indicator_new ("my-id", "my-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
 
