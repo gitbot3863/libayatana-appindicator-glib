@@ -1,5 +1,4 @@
-#ifndef __APP_INDICATOR_H__
-#define __APP_INDICATOR_H__
+#pragma once
 
 #include <gio/gio.h>
 
@@ -103,5 +102,3 @@ guint32 app_indicator_get_ordering_index (AppIndicator *self);
 const gchar* app_indicator_get_secondary_activate_target (AppIndicator *self);
 
 G_END_DECLS
-
-#endif
