@@ -1,6 +1,4 @@
 #include <ayatana-appindicator.h>
-#include "test-defines.h"
-#include "../src/dbus-shared.h"
 
 static GMainLoop *m_pMainLoop = NULL;
 static gboolean m_bPassed = TRUE;
@@ -30,7 +28,7 @@ static void onPropId (GObject *pObject, GAsyncResult *pResult, void *pData G_GNU
         g_variant_unref (pVariant);
         gchar *sId = NULL;
         g_variant_get (pValue, "&s", &sId);
-        gint nComp = g_strcmp0 (TEST_ID, sId);
+        gint nComp = g_strcmp0 ("my-id", sId);
 
         if (nComp)
         {
@@ -118,7 +116,7 @@ static void onPropStatus (GObject *pObject, GAsyncResult *pResult, void *pData G
         g_variant_unref (pVariant);
         gchar *sStatus = NULL;
         g_variant_get (pValue, "&s", &sStatus);
-        gint nComp = g_strcmp0 (TEST_STATE_S, sStatus);
+        gint nComp = g_strcmp0 ("Active", sStatus);
 
         if (nComp)
         {
@@ -162,7 +160,7 @@ static void onPropIconName (GObject *pObject, GAsyncResult *pResult, void *pData
         g_variant_unref (pVariant);
         gchar *sIcon = NULL;
         g_variant_get (pValue, "&s", &sIcon);
-        gint nComp = g_strcmp0 (TEST_ICON_NAME, sIcon);
+        gint nComp = g_strcmp0 ("my-icon-name", sIcon);
 
         if (nComp)
         {
@@ -206,7 +204,7 @@ static void onPropAttentionIconName (GObject *pObject, GAsyncResult *pResult, vo
         g_variant_unref (pVariant);
         gchar *sAttentionIcon = NULL;
         g_variant_get (pValue, "&s", &sAttentionIcon);
-        gint nComp = g_strcmp0 (TEST_ATTENTION_ICON_NAME, sAttentionIcon);
+        gint nComp = g_strcmp0 ("my-attention-icon-name", sAttentionIcon);
 
         if (nComp)
         {
@@ -252,7 +250,7 @@ static void onPropTooltip (GObject *pObject, GAsyncResult *pResult, void *pData 
         gchar *sTitle = NULL;
         gchar *sDescription = NULL;
         g_variant_get (pValue, "(sa(iiay)ss)", &sIcon, NULL, &sTitle, &sDescription);
-        gint nComp = g_strcmp0 (TEST_ICON_NAME, sIcon);
+        gint nComp = g_strcmp0 ("my-icon-name", sIcon);
 
         if (nComp)
         {
@@ -321,7 +319,7 @@ static GDBusMessage* onDbusFilter (GDBusConnection *pConnection, GDBusMessage *p
     GDBusMessageType cType = g_dbus_message_get_message_type (pMessage);
     const gchar *sInterface = g_dbus_message_get_interface (pMessage);
     const gchar *sMember = g_dbus_message_get_member (pMessage);
-    int nInterfaceComp = g_strcmp0 (sInterface, NOTIFICATION_WATCHER_DBUS_ADDR);
+    int nInterfaceComp = g_strcmp0 (sInterface, "org.kde.StatusNotifierWatcher");
     int nMemberComp = g_strcmp0 (sMember, "RegisterStatusNotifierItem");
 
     if (cType == G_DBUS_MESSAGE_TYPE_METHOD_CALL && nInterfaceComp == 0 && nMemberComp == 0)
@@ -343,7 +341,7 @@ static GDBusMessage* onDbusFilter (GDBusConnection *pConnection, GDBusMessage *p
 gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
 {
     GError *pError = NULL;
-    GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS, NULL, &pError);
+    GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", NULL, &pError);
 
     if (pError != NULL)
     {
@@ -354,7 +352,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
     }
 
     GDBusConnection *pConnection = g_dbus_proxy_get_connection (pProxy);
-    guint nName = g_bus_own_name_on_connection (pConnection, NOTIFICATION_WATCHER_DBUS_ADDR, G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
+    guint nName = g_bus_own_name_on_connection (pConnection, "org.kde.StatusNotifierWatcher", G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
     if (!nName)
     {
@@ -363,7 +361,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
         return 1;
     }
 
-    if (nName != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER)
+    if (nName != 1)
     {
         g_error ("Unable to get name");
 
@@ -388,7 +386,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
         return 1;
     }
 
-    GDBusProxy *pProps = g_dbus_proxy_new_sync (pConnection, G_DBUS_PROXY_FLAGS_NONE, NULL, m_sServiceName, "/org/ayatana/appindicator/my_id", DBUS_INTERFACE_PROPERTIES, NULL, &pError);
+    GDBusProxy *pProps = g_dbus_proxy_new_sync (pConnection, G_DBUS_PROXY_FLAGS_NONE, NULL, m_sServiceName, "/org/ayatana/appindicator/my_id", "org.freedesktop.DBus.Properties", NULL, &pError);
 
     if (pError != NULL)
     {
@@ -398,17 +396,17 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
         return 1;
     }
 
-    GVariant *pId = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "Id");
+    GVariant *pId = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "Id");
     g_dbus_proxy_call (pProps, "Get", pId, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropId, NULL);
-    GVariant *pCategory = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "Category");
+    GVariant *pCategory = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "Category");
     g_dbus_proxy_call (pProps, "Get", pCategory, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropCategory, NULL);
-    GVariant *pStatus = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "Status");
+    GVariant *pStatus = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "Status");
     g_dbus_proxy_call (pProps, "Get", pStatus, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropStatus, NULL);
-    GVariant *pIconName = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "IconName");
+    GVariant *pIconName = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "IconName");
     g_dbus_proxy_call (pProps, "Get", pIconName, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropIconName, NULL);
-    GVariant *pAttentionIconName = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "AttentionIconName");
+    GVariant *pAttentionIconName = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "AttentionIconName");
     g_dbus_proxy_call (pProps, "Get", pAttentionIconName, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropAttentionIconName, NULL);
-    GVariant *pToolTip = g_variant_new ("(ss)", NOTIFICATION_ITEM_DBUS_IFACE, "ToolTip");
+    GVariant *pToolTip = g_variant_new ("(ss)", "org.kde.StatusNotifierItem", "ToolTip");
     g_dbus_proxy_call (pProps, "Get", pToolTip, G_DBUS_CALL_FLAGS_NONE, -1, NULL, (GAsyncReadyCallback) onPropTooltip, NULL);
     g_timeout_add_seconds (2, onKill, NULL);
     m_pMainLoop = g_main_loop_new (NULL, FALSE);

@@ -2,7 +2,6 @@
 
 #include "ayatana-appindicator.h"
 #include "ayatana-appindicator-enum-types.h"
-#include "dbus-shared.h"
 #include "notification-watcher-xml.h"
 #include "notification-item-xml.h"
 
@@ -16,6 +15,7 @@ enum
     CONNECTION_CHANGED,
     NEW_ICON_THEME_PATH,
     SCROLL_EVENT,
+    CLOSE_MENU,
     LAST_SIGNAL
 };
 
@@ -474,7 +474,7 @@ static void onNameAppeared (GDBusConnection *pConnection G_GNUC_UNUSED, const gc
 {
     AppIndicator *self = APP_INDICATOR(pData);
     AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
-    g_dbus_proxy_new (pPrivate->pConnection, G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES | G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, (GDBusInterfaceInfo*) &org_kde_status_notifier_watcher_interface, NOTIFICATION_WATCHER_DBUS_ADDR, NOTIFICATION_WATCHER_DBUS_OBJ, NOTIFICATION_WATCHER_DBUS_IFACE, NULL, (GAsyncReadyCallback) onWatcherReady, (AppIndicator*) g_object_ref (self));
+    g_dbus_proxy_new (pPrivate->pConnection, G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES | G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, (GDBusInterfaceInfo*) &org_kde_status_notifier_watcher_interface, "org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", NULL, (GAsyncReadyCallback) onWatcherReady, (AppIndicator*) g_object_ref (self));
 }
 
 static void onNameVanished (GDBusConnection *pConnection G_GNUC_UNUSED, const gchar *sName G_GNUC_UNUSED, gpointer pData)
@@ -673,7 +673,7 @@ static gboolean onLabelChangeIdle (gpointer pData)
     {
         GError *pError = NULL;
         GVariant *pValue = g_variant_new ("(ss)", sLabel, sGuide);
-        g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "XAyatanaNewLabel", pValue, &pError);
+        g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "XAyatanaNewLabel", pValue, &pError);
 
         if (pError != NULL)
         {
@@ -838,7 +838,7 @@ static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, 
             if (nCompare != 0 && pPrivate->pConnection != NULL)
             {
                 GError *pError = NULL;
-                g_dbus_connection_emit_signal(pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewTitle", NULL, &pError);
+                g_dbus_connection_emit_signal(pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewTitle", NULL, &pError);
 
                 if (pError != NULL)
                 {
@@ -1335,6 +1335,14 @@ static void app_indicator_class_init (AppIndicatorClass *klass)
      * Signaled when the #AppIndicator receives a scroll event.
      */
     signals[SCROLL_EVENT] = g_signal_new ("scroll-event", G_TYPE_FROM_CLASS(klass), G_SIGNAL_RUN_LAST, G_STRUCT_OFFSET (AppIndicatorClass, scroll_event), NULL, NULL, g_cclosure_marshal_generic, G_TYPE_NONE, 2, G_TYPE_INT, G_TYPE_UINT);
+
+    /**
+     * AppIndicator::close-menu:
+     *
+     * Emitted when app_indicator_close_menu() requests the panel to close
+     * this indicator's menu.
+     */
+    signals[CLOSE_MENU] = g_signal_new ("close-menu", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, g_cclosure_marshal_VOID__VOID, G_TYPE_NONE, 0);
 }
 
 static const gchar* getSnapPrefix (void)
@@ -1488,7 +1496,7 @@ static void app_indicator_init (AppIndicator *self)
     pPrivate->nMenuId = 0;
     pPrivate->sSecActivateTarget = NULL;
     pPrivate->pWatcherProxy = NULL;
-    pPrivate->nWatcherId = g_bus_watch_name (G_BUS_TYPE_SESSION, NOTIFICATION_WATCHER_DBUS_ADDR, G_BUS_NAME_WATCHER_FLAGS_NONE, (GBusNameAppearedCallback) onNameAppeared, (GBusNameVanishedCallback) onNameVanished, self, NULL);
+    pPrivate->nWatcherId = g_bus_watch_name (G_BUS_TYPE_SESSION, "org.kde.StatusNotifierWatcher", G_BUS_NAME_WATCHER_FLAGS_NONE, (GBusNameAppearedCallback) onNameAppeared, (GBusNameVanishedCallback) onNameVanished, self, NULL);
     pPrivate->sTooltipIcon = NULL;
     pPrivate->sTooltipTitle = NULL;
     pPrivate->sTooltipDescription = NULL;
@@ -1548,6 +1556,35 @@ AppIndicator *app_indicator_new_with_path (const gchar *id, const gchar *icon_na
 }
 
 /**
+ * app_indicator_close_menu:
+ * @self: The #AppIndicator object to use
+ *
+ * Requests that the panel close this indicator's menu. The
+ * #AppIndicator::close-menu signal is emitted locally, and supporting
+ * panels receive the `XAyatanaCloseMenu` StatusNotifierItem signal.
+ */
+void app_indicator_close_menu (AppIndicator *self)
+{
+    g_return_if_fail (APP_IS_INDICATOR (self));
+
+    AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
+
+    if (pPrivate->pConnection == NULL || pPrivate->nDbusRegistration == 0 || pPrivate->sPath == NULL)
+    {
+        return;
+    }
+
+    GError *pError = NULL;
+    g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "XAyatanaCloseMenu", NULL, &pError);
+
+    if (pError != NULL)
+    {
+        g_warning ("Unable to send XAyatanaCloseMenu signal: %s", pError->message);
+        g_error_free (pError);
+    }
+}
+
+/**
  * app_indicator_set_status:
  * @self: The #AppIndicator object to use
  * @status: The status to set for this indicator
@@ -1572,7 +1609,7 @@ void app_indicator_set_status (AppIndicator *self, AppIndicatorStatus status)
         {
             GError *pError = NULL;
             GVariant *pStatus = g_variant_new ("(s)", pValue->value_nick);
-            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewStatus", pStatus, &pError);
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewStatus", pStatus, &pError);
 
             if (pError)
             {
@@ -1631,7 +1668,7 @@ void app_indicator_set_attention_icon (AppIndicator *self, const gchar *icon_nam
         if (pPrivate->nDbusRegistration != 0 && pPrivate->pConnection)
         {
             GError *pError = NULL;
-            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewAttentionIcon", NULL, &pError);
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewAttentionIcon", NULL, &pError);
 
             if (pError)
             {
@@ -1703,7 +1740,7 @@ void app_indicator_set_icon (AppIndicator *self, const gchar *icon_name, const g
         if (pPrivate->nDbusRegistration != 0 && pPrivate->pConnection != NULL)
         {
             GError *pError = NULL;
-            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewIcon", NULL, &pError);
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewIcon", NULL, &pError);
 
             if (pError != NULL)
             {
@@ -1763,7 +1800,7 @@ void app_indicator_set_icon_theme_path (AppIndicator *self, const gchar *icon_th
             const gchar *sThemePath = pPrivate->sAbsoluteIconThemePath ? pPrivate->sAbsoluteIconThemePath : pPrivate->sIconThemePath;
             GError *pError = NULL;
             GVariant *pThemePath = g_variant_new ("(s)", sThemePath ? sThemePath : "");
-            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewIconThemePath", pThemePath, &pError);
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewIconThemePath", pThemePath, &pError);
 
             if (pError)
             {
@@ -1992,7 +2029,7 @@ void app_indicator_set_tooltip (AppIndicator *self, const gchar *icon_name, cons
         if (pPrivate->nDbusRegistration != 0 && pPrivate->pConnection != NULL)
         {
             GError *pError = NULL;
-            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, NOTIFICATION_ITEM_DBUS_IFACE, "NewToolTip", NULL, &pError);
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewToolTip", NULL, &pError);
 
             if (pError != NULL)
             {

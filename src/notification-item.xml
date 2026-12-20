@@ -44,5 +44,7 @@
         </signal>
         <signal name="NewToolTip">
         </signal>
+        <signal name="XAyatanaCloseMenu">
+        </signal>
     </interface>
 </node>

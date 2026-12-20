@@ -1,5 +1,4 @@
 #include <ayatana-appindicator.h>
-#include "test-defines.h"
 
 static GMainLoop *m_pMainLoop = NULL;
 
@@ -12,10 +11,10 @@ gboolean onKill (gpointer pData G_GNUC_UNUSED)
 
 gint main (gint argc G_GNUC_UNUSED, gchar * argv[] G_GNUC_UNUSED)
 {
-    AppIndicator *pIndicator = app_indicator_new (TEST_ID, TEST_ICON_NAME, TEST_CATEGORY);
-    app_indicator_set_status (pIndicator, TEST_STATE);
-    app_indicator_set_attention_icon (pIndicator, TEST_ATTENTION_ICON_NAME, NULL);
-    app_indicator_set_tooltip (pIndicator, TEST_ICON_NAME, "tooltip-title", "tooltip-description");
+    AppIndicator *pIndicator = app_indicator_new ("my-id", "my-icon-name", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
+    app_indicator_set_status (pIndicator, APP_INDICATOR_STATUS_ACTIVE);
+    app_indicator_set_attention_icon (pIndicator, "my-attention-icon-name", NULL);
+    app_indicator_set_tooltip (pIndicator, "my-icon-name", "tooltip-title", "tooltip-description");
 
     GSimpleActionGroup *pActions = g_simple_action_group_new ();
     GSimpleAction *pSimpleAction = g_simple_action_new ("test", NULL);

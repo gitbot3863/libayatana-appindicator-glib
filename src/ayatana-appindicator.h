@@ -100,5 +100,6 @@ const gchar* app_indicator_get_label (AppIndicator *self);
 const gchar* app_indicator_get_label_guide (AppIndicator *self);
 guint32 app_indicator_get_ordering_index (AppIndicator *self);
 const gchar* app_indicator_get_secondary_activate_target (AppIndicator *self);
+void app_indicator_close_menu (AppIndicator *self);
 
 G_END_DECLS

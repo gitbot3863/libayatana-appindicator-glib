@@ -1,5 +1,4 @@
 #include <gio/gio.h>
-#include "../src/dbus-shared.h"
 
 static GMainLoop *m_pMainLoop = NULL;
 static gboolean m_bPassed = TRUE;
@@ -12,7 +11,7 @@ static GDBusMessage* dbusFilter (GDBusConnection *pConnection, GDBusMessage *pMe
     GDBusMessageType cType = g_dbus_message_get_message_type (pMessage);
     const gchar *sInterface = g_dbus_message_get_interface (pMessage);
     const gchar *sMember = g_dbus_message_get_member (pMessage);
-    int nInterfaceComp = g_strcmp0 (sInterface, NOTIFICATION_WATCHER_DBUS_ADDR);
+    int nInterfaceComp = g_strcmp0 (sInterface, "org.kde.StatusNotifierWatcher");
     int nMemberComp = g_strcmp0 (sMember, "RegisterStatusNotifierItem");
 
     if (cType == G_DBUS_MESSAGE_TYPE_METHOD_CALL && nInterfaceComp == 0 && nMemberComp == 0)
@@ -87,7 +86,7 @@ gboolean onKill (gpointer pData G_GNUC_UNUSED)
 gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
 {
     GError *pError = NULL;
-    GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS, NULL, &pError);
+    GDBusProxy *pProxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", NULL, &pError);
 
     if (pError != NULL)
     {
@@ -98,7 +97,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
     }
 
     GDBusConnection *pConnection = g_dbus_proxy_get_connection (pProxy);
-    guint nName = g_bus_own_name_on_connection (pConnection, NOTIFICATION_WATCHER_DBUS_ADDR, G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
+    guint nName = g_bus_own_name_on_connection (pConnection, "org.kde.StatusNotifierWatcher", G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
     if (!nName)
     {
@@ -107,7 +106,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
         return 1;
     }
 
-    if (nName != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER)
+    if (nName != 1)
     {
         g_error ("Unable to get name");
 
@@ -115,7 +114,7 @@ gint main (gint argc G_GNUC_UNUSED, gchar *argv[] G_GNUC_UNUSED)
     }
 
     g_dbus_connection_add_filter (pConnection, dbusFilter, NULL, NULL);
-    g_dbus_connection_signal_subscribe (pConnection, NULL, NOTIFICATION_ITEM_DBUS_IFACE, "NewStatus", NULL, NULL, G_DBUS_SIGNAL_FLAGS_NONE, onNewStatus, NULL, NULL);
+    g_dbus_connection_signal_subscribe (pConnection, NULL, "org.kde.StatusNotifierItem", "NewStatus", NULL, NULL, G_DBUS_SIGNAL_FLAGS_NONE, onNewStatus, NULL, NULL);
 
     m_bWatchdogHit = TRUE;
     g_timeout_add_seconds (20, onKill, NULL);
