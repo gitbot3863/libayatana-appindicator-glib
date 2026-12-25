@@ -27,6 +27,7 @@ enum
     PROP_STATUS,
     PROP_ICON_NAME,
     PROP_ICON_DESC,
+    PROP_ICON_VISIBLE,
     PROP_ATTENTION_ICON_NAME,
     PROP_ATTENTION_ICON_DESC,
     PROP_ICON_THEME_PATH,
@@ -52,6 +53,7 @@ typedef struct _AppIndicatorPrivate
     AppIndicatorStatus nStatus;
     gchar *sIconName;
     gchar *sAbsoluteIconName;
+    gboolean bIconVisible;
     gchar *sAttentionIconName;
     gchar *sAbsoluteAttentionIconName;
     gchar *sIconThemePath;
@@ -197,6 +199,11 @@ static GVariant* onBusGetProperty (GDBusConnection *pConnection G_GNUC_UNUSED, c
 
     if (nCompare == 0)
     {
+        if (!pPrivate->bIconVisible)
+        {
+            return g_variant_new_string ("");
+        }
+
         if (pPrivate->sAbsoluteIconName)
         {
             GVariant *pValue = g_variant_new_string (pPrivate->sAbsoluteIconName);
@@ -213,6 +220,11 @@ static GVariant* onBusGetProperty (GDBusConnection *pConnection G_GNUC_UNUSED, c
 
     if (nCompare == 0)
     {
+        if (!pPrivate->bIconVisible)
+        {
+            return g_variant_new_string ("");
+        }
+
         if (pPrivate->sAbsoluteAttentionIconName)
         {
             GVariant *pValue = g_variant_new_string (pPrivate->sAbsoluteAttentionIconName);
@@ -699,6 +711,31 @@ static void signalLabelChange (AppIndicator *self)
     pPrivate->nLabelChangeIdle = g_idle_add (onLabelChangeIdle, self);
 }
 
+static gboolean labelIsReadable (const gchar *sLabel)
+{
+    if (sLabel == NULL || sLabel[0] == '\0' || !g_utf8_validate (sLabel, -1, NULL))
+    {
+        return FALSE;
+    }
+
+    const gchar *sChar = sLabel;
+
+    while (*sChar != '\0')
+    {
+        gunichar nChar = g_utf8_get_char (sChar);
+        gboolean bWhitespace = g_unichar_isspace (nChar);
+
+        if (!bWhitespace)
+        {
+            return TRUE;
+        }
+
+        sChar = g_utf8_next_char (sChar);
+    }
+
+    return FALSE;
+}
+
 static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, GParamSpec *pSpec)
 {
     AppIndicator *self = APP_INDICATOR (pObject);
@@ -775,6 +812,13 @@ static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, 
 
             break;
         }
+        case PROP_ICON_VISIBLE:
+        {
+            gboolean bVisible = g_value_get_boolean (pValue);
+            app_indicator_set_icon_visible (self, bVisible);
+
+            break;
+        }
         case PROP_ATTENTION_ICON_NAME:
         {
             const gchar *sValue = g_value_get_string (pValue);
@@ -799,6 +843,14 @@ static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, 
         }
         case PROP_LABEL:
         {
+            const gchar *sNewLabel = g_value_get_string (pValue);
+            gboolean bReadable = labelIsReadable (sNewLabel);
+
+            if (!pPrivate->bIconVisible && !bReadable)
+            {
+                break;
+            }
+
             gchar *sOldLabel = pPrivate->sLabel;
             pPrivate->sLabel = g_value_dup_string (pValue);
 
@@ -813,6 +865,7 @@ static void setProperty (GObject *pObject, guint nPropId, const GValue *pValue, 
             if (nCompare != 0)
             {
                 signalLabelChange (APP_INDICATOR (pObject));
+                g_object_notify (G_OBJECT (pObject), "label");
             }
 
             if (sOldLabel != NULL)
@@ -979,6 +1032,12 @@ static void getProperty (GObject *pObject, guint nPropId, GValue *pValue, GParam
 
             break;
         }
+        case PROP_ICON_VISIBLE:
+        {
+            g_value_set_boolean (pValue, pPrivate->bIconVisible);
+
+            break;
+        }
         case PROP_ATTENTION_ICON_NAME:
         {
             g_value_set_string (pValue, pPrivate->sAttentionIconName);
@@ -1133,6 +1192,15 @@ static void app_indicator_class_init (AppIndicatorClass *klass)
     g_object_class_install_property (pClass, PROP_ICON_DESC, pSpecIconDesc);
 
     /**
+     * AppIndicator:icon-visible:
+     *
+     * Whether the indicator icon is displayed. An indicator must always
+     * have either a visible icon or a readable label.
+     */
+    GParamSpec *pSpecIconVisible = g_param_spec_boolean ("icon-visible", "Whether the icon is visible", "Whether the indicator icon is displayed. An indicator must always have either a visible icon or a readable label.", TRUE, G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
+    g_object_class_install_property (pClass, PROP_ICON_VISIBLE, pSpecIconVisible);
+
+    /**
      * AppIndicator:attention-icon-name:
      *
      * If the indicator sets its status to %APP_INDICATOR_STATUS_ATTENTION
@@ -1171,14 +1239,15 @@ static void app_indicator_class_init (AppIndicatorClass *klass)
     /**
      * AppIndicator:label:
      *
-     * A label that can be shown next to the string in the application
-     * indicator. The label will not be shown unless there is an icon
-     * as well. The label is useful for numerical and other frequently
-     * updated information. In general, it shouldn't be shown unless a
-     * user requests it as it can take up a significant amount of space
-     * on the user's panel. This may not be shown in all visualizations.
+     * A label that can be shown next to the icon or in place of it when
+     * #AppIndicator:icon-visible is %FALSE. An indicator must always have
+     * either a visible icon or a readable label. The label is useful for
+     * numerical and other frequently updated information. In general, it
+     * shouldn't be shown unless a user requests it as it can take up a
+     * significant amount of space on the user's panel. This may not be
+     * shown in all visualizations.
      */
-    GParamSpec *pSpecLabel = g_param_spec_string ("label", "A label next to the icon", "A label to provide dynamic information.", NULL, G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+    GParamSpec *pSpecLabel = g_param_spec_string ("label", "A label next to the icon", "A label to provide dynamic information.", NULL, G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
     g_object_class_install_property (pClass, PROP_LABEL, pSpecLabel);
 
     /**
@@ -1479,6 +1548,7 @@ static void app_indicator_init (AppIndicator *self)
     pPrivate->nCategory = APP_INDICATOR_CATEGORY_OTHER;
     pPrivate->nStatus = APP_INDICATOR_STATUS_PASSIVE;
     pPrivate->sIconName = NULL;
+    pPrivate->bIconVisible = TRUE;
     pPrivate->sAttentionIconName = NULL;
     pPrivate->sIconThemePath = NULL;
     pPrivate->sAbsoluteIconThemePath = getRealThemePath (self);
@@ -1680,6 +1750,61 @@ void app_indicator_set_attention_icon (AppIndicator *self, const gchar *icon_nam
 }
 
 /**
+ * app_indicator_set_icon_visible:
+ * @self: The #AppIndicator object to use
+ * @visible: Whether the icon should be displayed
+ *
+ * Shows or hides the indicator icon. The icon can only be hidden while a
+ * readable label is set. The configured icon remains available when shown
+ * again.
+ *
+ * Return value: The effective icon visibility state.
+ */
+gboolean app_indicator_set_icon_visible (AppIndicator *self, gboolean visible)
+{
+    g_return_val_if_fail (APP_IS_INDICATOR (self), FALSE);
+
+    AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
+    visible = !!visible;
+
+    if (!visible && !labelIsReadable (pPrivate->sLabel))
+    {
+        return pPrivate->bIconVisible;
+    }
+
+    if (pPrivate->bIconVisible != visible)
+    {
+        pPrivate->bIconVisible = visible;
+        g_object_notify (G_OBJECT (self), "icon-visible");
+        g_signal_emit (self, signals[NEW_ICON], 0);
+        g_signal_emit (self, signals[NEW_ATTENTION_ICON], 0);
+
+        if (pPrivate->nDbusRegistration != 0 && pPrivate->pConnection != NULL)
+        {
+            GError *pError = NULL;
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewIcon", NULL, &pError);
+
+            if (pError != NULL)
+            {
+                g_warning ("Unable to send signal for NewIcon: %s", pError->message);
+                g_error_free (pError);
+            }
+
+            pError = NULL;
+            g_dbus_connection_emit_signal (pPrivate->pConnection, NULL, pPrivate->sPath, "org.kde.StatusNotifierItem", "NewAttentionIcon", NULL, &pError);
+
+            if (pError != NULL)
+            {
+                g_warning ("Unable to send signal for NewAttentionIcon: %s", pError->message);
+                g_error_free (pError);
+            }
+        }
+    }
+
+    return pPrivate->bIconVisible;
+}
+
+/**
  * app_indicator_set_icon:
  * @self: The #AppIndicator object to use
  * @icon_name: The icon name to set
@@ -1759,13 +1884,26 @@ void app_indicator_set_icon (AppIndicator *self, const gchar *icon_name, const g
  *
  * This is a wrapper function for the #AppIndicator:label and
  * #AppIndicator:label-guide properties. This function can take #NULL
- * as either @label or @guide and will clear the entries.
+ * as either @label or @guide and will clear the entries, provided that
+ * clearing the label does not leave the indicator without a visible icon.
+ *
+ * Returns: (transfer none): The effective label after the operation, or
+ * %NULL if no label is set.
 */
-void app_indicator_set_label (AppIndicator *self, const gchar *label, const gchar *guide)
+const gchar* app_indicator_set_label (AppIndicator *self, const gchar *label, const gchar *guide)
 {
-    g_return_if_fail (APP_IS_INDICATOR (self));
+    g_return_val_if_fail (APP_IS_INDICATOR (self), NULL);
+
+    AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
+
+    if (!pPrivate->bIconVisible && !labelIsReadable (label))
+    {
+        return pPrivate->sLabel;
+    }
 
     g_object_set (G_OBJECT (self), "label", label == NULL ? "" : label, "label-guide", guide == NULL ? "" : guide, NULL);
+
+    return pPrivate->sLabel;
 }
 
 /**
@@ -2106,6 +2244,23 @@ const gchar* app_indicator_get_icon (AppIndicator *self)
     AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
 
     return pPrivate->sIconName;
+}
+
+/**
+ * app_indicator_get_icon_visible:
+ * @self: The #AppIndicator object to use
+ *
+ * Gets whether the indicator icon is currently displayed.
+ *
+ * Return value: %TRUE if the icon is visible, %FALSE otherwise.
+ */
+gboolean app_indicator_get_icon_visible (AppIndicator *self)
+{
+    g_return_val_if_fail (APP_IS_INDICATOR (self), FALSE);
+
+    AppIndicatorPrivate *pPrivate = app_indicator_get_instance_private (self);
+
+    return pPrivate->bIconVisible;
 }
 
 /**

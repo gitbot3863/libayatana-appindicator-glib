@@ -79,7 +79,8 @@ void app_indicator_set_attention_icon (AppIndicator *self, const gchar *icon_nam
 void app_indicator_set_menu (AppIndicator *self, GMenu *menu);
 void app_indicator_set_actions (AppIndicator *self, GSimpleActionGroup *actions);
 void app_indicator_set_icon (AppIndicator *self, const gchar *icon_name, const gchar *icon_desc);
-void app_indicator_set_label (AppIndicator *self, const gchar *label, const gchar *guide);
+gboolean app_indicator_set_icon_visible (AppIndicator *self, gboolean visible);
+const gchar* app_indicator_set_label (AppIndicator *self, const gchar *label, const gchar *guide);
 void app_indicator_set_icon_theme_path (AppIndicator *self, const gchar *icon_theme_path);
 void app_indicator_set_ordering_index (AppIndicator *self, guint32 ordering_index);
 void app_indicator_set_secondary_activate_target (AppIndicator *self, const gchar *action);
@@ -89,6 +90,7 @@ const gchar* app_indicator_get_id (AppIndicator *self);
 AppIndicatorCategory app_indicator_get_category (AppIndicator *self);
 AppIndicatorStatus app_indicator_get_status (AppIndicator *self);
 const gchar* app_indicator_get_icon (AppIndicator *self);
+gboolean app_indicator_get_icon_visible (AppIndicator *self);
 const gchar* app_indicator_get_icon_desc (AppIndicator *self);
 const gchar* app_indicator_get_icon_theme_path (AppIndicator *self);
 const gchar* app_indicator_get_attention_icon (AppIndicator *self);
